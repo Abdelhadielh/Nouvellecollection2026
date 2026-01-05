@@ -1,46 +1,73 @@
 ```
+# Compiled and build artifacts
+*.pyc
+__pycache__/
+*.o
+*.obj
+dist/
+build/
+target/
+
 # Dependencies
 node_modules/
-
-# Editor/IDE files
-.vscode/
-.idea/
-*.swp
-*.swo
-*.tmp
-
-# Logs
-*.log
-
-# Environment
+venv/
+.venv/
 .env
 .env.local
-*.env.*
+.env.*
 
-# Coverage
+# Logs and temp files
+*.log
+*.tmp
+*.swp
+
+# Editors
+.vscode/
+.idea/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Coverage reports
 coverage/
 htmlcov/
 .coverage
 
-# Build artifacts
-dist/
-build/
-target/
-*.o
-*.obj
-*.out
-
-# Python
-__pycache__/
+# Python specific
 *.pyc
-*.pyo
-*.pyd
-.venv/
-venv/
+__pycache__/
 .pytest_cache/
 .mypy_cache/
 
-# Compressed files
+# Node.js specific
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Build outputs
+*.min.js
+*.min.css
+bundle.js
+*.bundle.js
+
+# WordPress specific
+wp-content/
+wp-admin/
+wp-includes/
+*.sql
+*.sql.gz
+*.zip
+
+# React specific
+build/
+*.env.production
+*.env.development
+.next/
+nuxt/
+public/dist/
+
+# Compression files
 *.zip
 *.gz
 *.tar
@@ -63,8 +90,4 @@ venv/
 *.tar.bz2
 *.tar.xz
 *.tar.zst
-
-# System files
-.DS_Store
-Thumbs.db
 ```
