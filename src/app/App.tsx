@@ -300,7 +300,7 @@ export default function App() {
               </div>
 
               <div className="mt-12 pt-8 border-t border-gray-700 text-center text-sm text-gray-400">
-                <p>© 2024 TechStore. Design minimaliste pour le marché marocain.</p>
+                <p>© 2026 TechStore. Design minimaliste pour le marché marocain.</p>
               </div>
             </div>
           </footer>
