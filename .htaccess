@@ -1,0 +1,13 @@
+RewriteEngine On
+
+# Handle requests for /shop/ subdirectory
+RewriteCond %{REQUEST_URI} ^/shop/
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule . /shop/index.html [L]
+
+# Alternative rule to handle all routes under /shop/
+RewriteCond %{REQUEST_URI} ^/shop/.*$
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule . /shop/index.html [L,QSA]

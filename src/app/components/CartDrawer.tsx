@@ -224,6 +224,10 @@ export function CartDrawer({
 
                 {/* Checkout Button */}
                 <motion.button
+                  onClick={() => {
+                    // Redirect to the external checkout page
+                    window.location.href = 'https://teckstore.art/checkout/';
+                  }}
                   className="w-full py-4 rounded-lg text-white"
                   style={{
                     background: "linear-gradient(135deg, #0056b3 0%, #003d82 100%)",
