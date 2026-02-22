@@ -1,10 +1,10 @@
 import { motion } from "motion/react";
-import { ShoppingCart, ChevronRight } from "lucide-react";
-import { useState, useMemo } from "react";
+import { ShoppingCart, ChevronRight, Loader2 } from "lucide-react";
+import { useState, useMemo, useEffect } from "react";
 import { Product } from "./ProductCard";
+import { getProducts, ApiProduct } from "../../services/woocommerceApi";
 
 interface StorePageProps {
-  allProducts: Product[];
   onAddToCart: (product: Product) => void;
   onProductClick: (product: Product) => void;
   onBackToHome: () => void;
@@ -17,16 +17,7 @@ type PersonaFilter = "all" | "student" | "developer" | "gamer" | "teacher" | "de
 type CategoryFilter = "all" | "Laptops" | "Keyboards" | "Monitors" | "Accessories" | "Audio";
 type PriceFilter = "all" | "under100" | "100to500" | "500to1000" | "over1000";
 
-const personaProducts: Record<string, string[]> = {
-  student: ["1", "2", "3", "4", "5", "6", "7", "8"],
-  developer: ["9", "10", "11", "12", "13", "14", "15", "16"],
-  gamer: ["17", "18", "19", "20", "21", "22", "23"],
-  teacher: ["24", "25", "26", "27"],
-  designer: ["28", "29", "30"],
-};
-
 export function StorePage({
-  allProducts,
   onAddToCart,
   onProductClick,
   onBackToHome,
@@ -37,18 +28,38 @@ export function StorePage({
   const [personaFilter, setPersonaFilter] = useState<PersonaFilter>("all");
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>(initialCategory || "all");
   const [priceFilter, setPriceFilter] = useState<PriceFilter>("all");
+  const [apiProducts, setApiProducts] = useState<ApiProduct[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Fetch products from WooCommerce API
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        setLoading(true);
+        const products = await getProducts(categoryFilter === "all" ? undefined : categoryFilter);
+        setApiProducts(products);
+      } catch (err) {
+        console.error("Error fetching products:", err);
+        setError("Failed to load products. Please try again later.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProducts();
+  }, [categoryFilter]);
 
   // Filter products based on selected filters
   const filteredProducts = useMemo(() => {
-    let filtered = [...allProducts];
+    if (loading) return [];
 
-    // Filter by persona
-    if (personaFilter !== "all") {
-      const productIds = personaProducts[personaFilter] || [];
-      filtered = filtered.filter((p) => productIds.includes(p.id));
-    }
+    let filtered = [...apiProducts];
 
-    // Filter by category
+    // Filter by persona (not implemented for API since it's based on local data)
+    // We'll skip persona filtering for now since it's based on hardcoded IDs
+
+    // Filter by category (already handled by API call if categoryFilter is not "all")
     if (categoryFilter !== "all") {
       filtered = filtered.filter((p) => p.category === categoryFilter);
     }
@@ -72,7 +83,7 @@ export function StorePage({
     }
 
     return filtered;
-  }, [allProducts, personaFilter, categoryFilter, priceFilter]);
+  }, [apiProducts, loading, priceFilter, categoryFilter]);
 
   return (
     <div className="min-h-screen bg-white">
@@ -107,8 +118,9 @@ export function StorePage({
                           setPersonaFilter(e.target.value as PersonaFilter)
                         }
                         className="w-4 h-4 text-[#0056b3] focus:ring-[#0056b3] cursor-pointer"
+                        disabled // Disable persona filter until we implement it properly
                       />
-                      <span className="text-gray-700 group-hover:text-[#0056b3] transition-colors">
+                      <span className={`text-gray-700 group-hover:text-[#0056b3] transition-colors ${option.value === "all" ? "" : "opacity-50"}`}>
                         {option.label}
                       </span>
                     </label>
@@ -212,83 +224,113 @@ export function StorePage({
                   : categoryFilter}
               </h1>
               <p className="text-gray-600">
-                {filteredProducts.length} product
-                {filteredProducts.length !== 1 ? "s" : ""} available
+                {loading ? (
+                  <span>Loading products...</span>
+                ) : (
+                  <>
+                    {filteredProducts.length} product
+                    {filteredProducts.length !== 1 ? "s" : ""} available
+                  </>
+                )}
               </p>
             </div>
 
+            {/* Loading State */}
+            {loading && (
+              <div className="flex items-center justify-center h-64">
+                <Loader2 className="w-8 h-8 text-[#0056b3] animate-spin" />
+              </div>
+            )}
+
+            {/* Error State */}
+            {error && (
+              <div className="flex items-center justify-center h-64">
+                <div className="text-center">
+                  <p className="text-red-500 mb-4">{error}</p>
+                  <button 
+                    onClick={() => window.location.reload()}
+                    className="px-4 py-2 bg-[#0056b3] text-white rounded-lg"
+                  >
+                    Retry
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Products Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredProducts.map((product, index) => (
-                <motion.div
-                  key={product.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: index * 0.05 }}
-                  className="bg-white rounded-xl overflow-hidden group"
-                  style={{
-                    border: "1px solid rgba(0, 86, 179, 0.1)",
-                    boxShadow: "0 2px 8px rgba(0, 0, 0, 0.04)",
-                  }}
-                >
-                  {/* Product Image */}
-                  <div className="relative bg-gradient-to-b from-[#E6E9F0] to-white p-6 aspect-square">
-                    <img
-                      src={product.image}
-                      alt={product.name}
-                      className="w-full h-full object-contain"
-                    />
-                  </div>
+            {!loading && !error && (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {filteredProducts.map((product, index) => (
+                  <motion.div
+                    key={product.id}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: index * 0.05 }}
+                    className="bg-white rounded-xl overflow-hidden group"
+                    style={{
+                      border: "1px solid rgba(0, 86, 179, 0.1)",
+                      boxShadow: "0 2px 8px rgba(0, 0, 0, 0.04)",
+                    }}
+                  >
+                    {/* Product Image */}
+                    <div className="relative bg-gradient-to-b from-[#E6E9F0] to-white p-6 aspect-square">
+                      <img
+                        src={product.image}
+                        alt={product.name}
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
 
-                  {/* Product Info */}
-                  <div className="p-4 space-y-3">
-                    <div className="space-y-1">
-                      <p className="text-xs text-[#0056b3] uppercase tracking-wider">
-                        {product.category}
+                    {/* Product Info */}
+                    <div className="p-4 space-y-3">
+                      <div className="space-y-1">
+                        <p className="text-xs text-[#0056b3] uppercase tracking-wider">
+                          {product.category}
+                        </p>
+                        <h3 className="text-[#2C3E50]">{product.name}</h3>
+                      </div>
+
+                      <p className="text-sm text-gray-600 line-clamp-2">
+                        {product.description}
                       </p>
-                      <h3 className="text-[#2C3E50]">{product.name}</h3>
-                    </div>
 
-                    <p className="text-sm text-gray-600 line-clamp-2">
-                      {product.description}
-                    </p>
+                      <div className="flex items-baseline space-x-1">
+                        <span className="text-2xl text-[#2C3E50]">
+                          {product.price.toLocaleString("fr-MA")}
+                        </span>
+                        <span className="text-sm text-gray-500">DH</span>
+                      </div>
 
-                    <div className="flex items-baseline space-x-1">
-                      <span className="text-2xl text-[#2C3E50]">
-                        {product.price.toLocaleString("fr-MA")}
-                      </span>
-                      <span className="text-sm text-gray-500">DH</span>
+                      {/* Actions */}
+                      <div className="flex items-center gap-2 pt-2">
+                        <button
+                          onClick={() => onProductClick(product)}
+                          className="flex-1 py-2 px-4 text-[#0056b3] hover:bg-[#E6E9F0] rounded-lg transition-colors flex items-center justify-center space-x-2"
+                        >
+                          <span>View details</span>
+                          <ChevronRight className="w-4 h-4" />
+                        </button>
+                        <motion.button
+                          onClick={() => onAddToCart(product)}
+                          className="py-2 px-4 rounded-lg text-white flex items-center justify-center space-x-2"
+                          style={{
+                            background:
+                              "linear-gradient(135deg, #0056b3 0%, #003d82 100%)",
+                          }}
+                          whileHover={{ scale: 1.05 }}
+                          whileTap={{ scale: 0.95 }}
+                        >
+                          <ShoppingCart className="w-4 h-4" />
+                        </motion.button>
+                      </div>
                     </div>
-
-                    {/* Actions */}
-                    <div className="flex items-center gap-2 pt-2">
-                      <button
-                        onClick={() => onProductClick(product)}
-                        className="flex-1 py-2 px-4 text-[#0056b3] hover:bg-[#E6E9F0] rounded-lg transition-colors flex items-center justify-center space-x-2"
-                      >
-                        <span>View details</span>
-                        <ChevronRight className="w-4 h-4" />
-                      </button>
-                      <motion.button
-                        onClick={() => onAddToCart(product)}
-                        className="py-2 px-4 rounded-lg text-white flex items-center justify-center space-x-2"
-                        style={{
-                          background:
-                            "linear-gradient(135deg, #0056b3 0%, #003d82 100%)",
-                        }}
-                        whileHover={{ scale: 1.05 }}
-                        whileTap={{ scale: 0.95 }}
-                      >
-                        <ShoppingCart className="w-4 h-4" />
-                      </motion.button>
-                    </div>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
+                  </motion.div>
+                ))}
+              </div>
+            )}
 
             {/* Empty State */}
-            {filteredProducts.length === 0 && (
+            {!loading && !error && filteredProducts.length === 0 && (
               <div className="text-center py-16">
                 <p className="text-gray-500 mb-4">
                   No products found matching your filters

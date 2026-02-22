@@ -1,13 +1,13 @@
 import { motion } from "motion/react";
-import { ArrowLeft, ShoppingCart, Plus, Minus } from "lucide-react";
-import { useState } from "react";
+import { ArrowLeft, ShoppingCart, Plus, Minus, Loader2 } from "lucide-react";
+import { useState, useEffect } from "react";
+import { useParams } from "react-router-dom";
 import { Product, ProductCard } from "./ProductCard";
+import { getProductById, ApiProduct } from "../../services/woocommerceApi";
 
 interface ProductDetailPageProps {
-  product: Product;
   onBack: () => void;
   onAddToCart: (product: Product, quantity: number) => void;
-  relatedProducts: Product[];
   persona: "student" | "developer" | "gamer" | "teacher" | "designer";
   onProductClick?: (product: Product) => void;
 }
@@ -40,91 +40,47 @@ const personaConfig = {
   },
 };
 
-const productSpecs: Record<string, string[]> = {
-  "1": [
-    "Puce Apple M3 Pro",
-    "16GB RAM Unifiée",
-    "512GB SSD",
-    "Écran Liquid Retina XDR 14\"",
-    "Autonomie jusqu'à 18h",
-  ],
-  "2": [
-    "Réduction de bruit active",
-    "Autonomie 30h",
-    "Charge rapide USB-C",
-    "Contrôles tactiles",
-    "Multipoint Bluetooth",
-  ],
-  "3": [
-    "Puce A17 Pro",
-    "128GB Stockage",
-    "Triple caméra 48MP",
-    "Écran Super Retina XDR 6.1\"",
-    "5G Ultra rapide",
-  ],
-  "4": [
-    "Résolution 4K UHD (3840x2160)",
-    "Panel IPS 99% sRGB",
-    "Temps de réponse 5ms",
-    "USB-C, HDMI, DisplayPort",
-    "Support VESA inclus",
-  ],
-  "5": [
-    "Switches Cherry MX Red",
-    "Rétroéclairage RGB",
-    "Câble détachable",
-    "Anti-ghosting complet",
-    "Repose-poignets magnétique",
-  ],
-  "6": [
-    "Puce Apple M3 Max",
-    "32GB RAM Unifiée",
-    "1TB SSD",
-    "Écran Liquid Retina XDR 16\"",
-    "Autonomie jusqu'à 22h",
-  ],
-  "7": [
-    "Capteur optique 16000 DPI",
-    "8 boutons programmables",
-    "Poids ajustable 80-120g",
-    "RGB personnalisable",
-    "Polling rate 1000Hz",
-  ],
-  "8": [
-    "Switches mécaniques Razer",
-    "RGB Chroma personnalisable",
-    "Anti-ghosting N-Key",
-    "Repose-poignets ergonomique",
-    "Macros programmables",
-  ],
-  "9": [
-    "Son surround 7.1 virtuel",
-    "Microphone antibruit",
-    "Coussinets memory foam",
-    "Autonomie 20h",
-    "USB sans fil 2.4GHz",
-  ],
-};
-
 export function ProductDetailPage({
-  product,
   onBack,
   onAddToCart,
-  relatedProducts,
   persona,
   onProductClick,
 }: ProductDetailPageProps) {
+  const { id } = useParams<{ id: string }>();
+  const [product, setProduct] = useState<ApiProduct | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [isAdded, setIsAdded] = useState(false);
 
+  useEffect(() => {
+    const fetchProduct = async () => {
+      try {
+        if (id) {
+          setLoading(true);
+          const productData = await getProductById(parseInt(id));
+          setProduct(productData);
+        }
+      } catch (err) {
+        console.error("Error fetching product:", err);
+        setError("Failed to load product. Please try again later.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProduct();
+  }, [id]);
+
   const personaInfo = personaConfig[persona];
-  const specs = productSpecs[product.id] || [];
-  const totalPrice = product.price * quantity;
+  const totalPrice = product ? product.price * quantity : 0;
 
   const handleAddToCart = () => {
-    onAddToCart(product, quantity);
-    setIsAdded(true);
-    setTimeout(() => setIsAdded(false), 2000);
+    if (product) {
+      onAddToCart(product, quantity);
+      setIsAdded(true);
+      setTimeout(() => setIsAdded(false), 2000);
+    }
   };
 
   return (
@@ -144,7 +100,30 @@ export function ProductDetailPage({
         </div>
       </div>
 
+      {/* Loading State */}
+      {loading && (
+        <div className="flex items-center justify-center h-64">
+          <Loader2 className="w-8 h-8 text-[#0056b3] animate-spin" />
+        </div>
+      )}
+
+      {/* Error State */}
+      {error && (
+        <div className="flex items-center justify-center h-64">
+          <div className="text-center">
+            <p className="text-red-500 mb-4">{error}</p>
+            <button 
+              onClick={() => window.location.reload()}
+              className="px-4 py-2 bg-[#0056b3] text-white rounded-lg"
+            >
+              Retry
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Product Detail */}
+      {!loading && !error && product && (
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
           {/* Column 1: Product Image */}
@@ -224,35 +203,6 @@ export function ProductDetailPage({
             <p className="text-lg text-gray-600 leading-relaxed">
               {product.description}
             </p>
-
-            {/* Key Specifications */}
-            {specs.length > 0 && (
-              <div
-                className="p-6 rounded-xl space-y-3"
-                style={{
-                  backgroundColor: "rgba(230, 233, 240, 0.3)",
-                  border: "1px solid rgba(0, 86, 179, 0.1)",
-                }}
-              >
-                <h3 className="text-[#2C3E50] mb-4">
-                  Caractéristiques Clés
-                </h3>
-                <ul className="space-y-2">
-                  {specs.map((spec, index) => (
-                    <motion.li
-                      key={index}
-                      className="flex items-start space-x-3 text-gray-700"
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 0.4 + index * 0.05 }}
-                    >
-                      <div className="w-1.5 h-1.5 rounded-full bg-[#0056b3] mt-2 flex-shrink-0" />
-                      <span>{spec}</span>
-                    </motion.li>
-                  ))}
-                </ul>
-              </div>
-            )}
 
             {/* Quantity and Add to Cart */}
             <div className="space-y-4 pt-4">
@@ -337,37 +287,8 @@ export function ProductDetailPage({
             </div>
           </motion.div>
         </div>
-
-        {/* You Might Also Like Section */}
-        {relatedProducts.length > 0 && (
-          <motion.div
-            className="mt-20 pt-12 border-t border-gray-200"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5 }}
-          >
-            <h2 className="text-2xl md:text-3xl text-[#2C3E50] mb-8">
-              Vous Aimerez Aussi
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {relatedProducts.map((relatedProduct, index) => (
-                <motion.div
-                  key={relatedProduct.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.6 + index * 0.1 }}
-                >
-                  <ProductCard
-                    product={relatedProduct}
-                    onAddToCart={(p) => onAddToCart(p, 1)}
-                    onProductClick={onProductClick}
-                  />
-                </motion.div>
-              ))}
-            </div>
-          </motion.div>
-        )}
       </div>
+      )}
     </div>
   );
 }
